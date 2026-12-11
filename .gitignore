@@ -1,0 +1,7 @@
+# 只在本机：客户相关的来由、派活记录
+进度_内部.md
+# 渲染原图（png 太大），网页用的是 img/mat 里的 jpg
+blender/render/
+blender/回传/
+blender/交回/
+blender/任务_*.md
