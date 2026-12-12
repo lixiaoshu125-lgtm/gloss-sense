@@ -60,7 +60,7 @@
   .toast { color: var(--good); font-size: 13px; margin-left: 6px; }
   .libbar { display: flex; gap: 14px; flex-wrap: wrap; margin: 4px 0 12px; }
   .lib { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .lib img { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 6px; background: #e9e6df; cursor: zoom-in; object-fit: cover; }
+  .lib img { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 6px; background: #e9e6df url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='30'><text x='80' y='20' font-size='13' text-anchor='middle' fill='%23999' font-family='sans-serif'>图片加载中…</text></svg>") center no-repeat; cursor: zoom-in; object-fit: cover; }
   .pp { display: flex; gap: 8px; align-items: flex-start; margin-top: 5px; font-size: 12.5px; color: #555; background: #f6f6f3; border-radius: 5px; padding: 5px 8px; line-height: 1.5; }
   .pp span { flex: 1; } .pp button { border: 0; background: #1f2328; color: #fff; border-radius: 4px; padding: 2px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; font-family: inherit; }
   .credit { font-size: 12.5px; color: var(--mute); margin: 12px 0 0; line-height: 1.6; }
@@ -75,6 +75,9 @@
   .lbox .chips button { background: #2a2e35; color: #ddd; border-color: #555; } .lbox .chips button.on { background: #fff; color: #111; }
   .lbTxt { font-size: 14px; line-height: 1.7; margin-top: 8px; color: #ddd; }
   @media (max-width: 900px) { .lib { grid-template-columns: 1fr 1fr; } }
+  .cell img.shot { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 6px; background: #e9e6df; object-fit: cover; }
+  .plain { margin: 2px 0 10px; font-size: 14px; color: #23303d; background: #eef4fb; border-left: 3px solid #1a5fb4; border-radius: 4px; padding: 9px 12px; line-height: 1.75; }
+  .cap:has(.dia) { display: flex; gap: 6px; align-items: center; } .dia { flex: none; } .lg { color: #e0a100; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -83,7 +86,7 @@
   <a href="#lab">试验台</a><a href="#s0">叫法辨析</a><a href="#s1">1 材质样本库</a><a href="#s2">2 软硬</a><a href="#s3">3 方向</a><a href="#s4">4 光比</a><a href="#s5">5 高光对不上</a><a href="#s6">6 前后镜接不上</a><a href="#s7">7 皮肤</a><a href="#terms">术语速查</a>
 </div></nav>
 <div class="wrap">
-  <p class="lead">同一个产品（一个带摇杆和屏幕的控制器 + 一个球），只换材质或只换光。<b>试验台</b>可以自己调，下面自动写出「现在的光和材质是什么样」和能抄给 AI 的提示词；画面可下载当参考图。<b>第 1 组材质样本库</b>是 Blender 光线追踪渲染的 21 种材质（金属、塑料、玻璃、硬件…），每种在棚拍和室内两种光下各有全景、特写，可当参考图直接用。</p>
+  <p class="lead">同一个产品（一个带摇杆和屏幕的控制器 + 一个球），只换材质或只换光。<b>试验台</b>可以自己调，下面自动写出「现在的光和材质是什么样」和能抄给 AI 的提示词；画面可下载当参考图。<b>第 1 组材质样本库</b>是 Blender 光线追踪渲染的 25 种材质（金属、塑料、玻璃、电子硬件、皮革织物…），每种在棚拍和室内两种光下各有全景、特写，可当参考图直接用。</p>
 
   <div class="sec" id="lab">
     <h2>试验台：自己调材质和光</h2>
@@ -129,7 +132,7 @@
   </div>
 
   <div class="sec" id="s1">
-    <h2><span>1</span>材质样本库：21 种表面，光线追踪渲染</h2>
+    <h2><span>1</span>材质样本库：25 种表面，光线追踪渲染</h2>
     <p class="why">同一个控制器 + 一个球，每种材质都在两种光下各拍全景和特写：<b>棚拍</b>（两条竖柔光 + 头顶黑旗，产品摄影常用布光）和<b>室内窗光</b>（普通房间的环境光）。同一种材质换了光，样子会差很多，所以两种都看。点图看大图，←→ 换材质。</p>
     <div class="libbar">
       <div class="chips" id="libEnv"><button data-v="studio" class="on">棚拍</button><button data-v="interior">室内窗光</button></div>
@@ -137,73 +140,77 @@
       <div class="chips" id="libGrp"></div>
     </div>
     <div class="lib" id="lib"></div>
-    <p class="credit">用 Blender 5.3 Cycles 光线追踪渲染（每张 128 采样 + 降噪，1200×675）；环境光是 Blender 自带的 Poly Haven 环境贴图（CC0，可商用）。图可直接右键保存当参考图。渲染脚本在仓库 <code>blender/</code> 里，改参数可以重渲。</p>
+    <p class="credit">用 Blender 5.3 Cycles 光线追踪渲染（加降噪）；环境光是 Blender 自带的 Poly Haven 环境贴图（CC0，可商用）。图可直接右键保存当参考图。渲染脚本在仓库 <code>blender/</code> 里，改参数可以重渲。</p>
   </div>
 
   <div class="sec" id="s2">
     <h2><span>2</span>软硬：光源越大，光越软</h2>
-    <p class="why">同一个亮面产品。左边光源很小（像正午太阳、裸灯泡）：高光是一个刺眼的小点，影子边缘很硬。右边光源很大（像大窗、柔光箱、阴天）：高光是一大片柔和的亮块，影子边缘虚。</p>
+    <div class="plain"><b>白话：</b>「软」「硬」说的不是亮不亮，而是<b>光源相对东西有多大</b>。太阳很亮，但在天上只是一个小点，所以正午阳光是硬光；阴天整片天都在发光，就是软光。看两个地方就能分出来：<b>影子的边</b>（硬光像刀切一样清楚，软光慢慢变淡）和<b>亮面上的高光</b>（硬光是一个刺眼的小点，软光是一大片柔和的亮块）。<br>常见软光：大窗户、柔光箱、阴天、白墙反射。常见硬光：正午太阳、裸灯泡、手机闪光灯。</div>
+    <p class="why">同一个黑色亮面产品、同一个方向、同样亮的主光，只换光源大小。</p>
     <div class="g2">
-      <div class="cell"><canvas id="h0"></canvas><div class="tag">硬光：小光源</div></div>
-      <div class="cell"><canvas id="h1"></canvas><div class="tag">软光：大光源</div></div>
+      <div class="cell"><a href="img/light/gloss_dark_L_hard_wide.jpg" target="_blank"><img class="shot" src="img/light/gloss_dark_L_hard_wide.jpg" alt="硬光"></a><div class="tag">硬光：小光源</div></div>
+      <div class="cell"><a href="img/light/gloss_dark_L_soft_wide.jpg" target="_blank"><img class="shot" src="img/light/gloss_dark_L_soft_wide.jpg" alt="软光"></a><div class="tag">软光：大光源</div></div>
     </div>
     <div class="prompt"><b>跟 AI 怎么说：</b>硬光：直射阳光、锐利的小高光、硬朗的阴影 / hard direct light, small sharp specular highlights, crisp shadows；软光：大窗柔光、宽大柔和的高光、阴影边缘柔和 / large soft window light, broad soft highlights, soft-edged shadows</div>
   </div>
 
   <div class="sec" id="s3">
     <h2><span>3</span>方向：光从哪边来</h2>
-    <p class="why">光从镜头这边来（顺光）最平、看得最清；从侧面来最有立体感；从背后来（逆光）主体变暗、边缘发亮；从头顶来（顶光）上面亮下面黑，像正午或天花板灯。</p>
+    <div class="plain"><b>白话：</b>光的方向<b>以镜头为准</b>来说：从镜头这边照过去叫<b>顺光</b>，从侧面叫<b>侧光</b>，从被拍的东西后面朝镜头照叫<b>逆光</b>，从正上方叫<b>顶光</b>。立体感来自「一边亮、一边暗」：顺光两边都亮，看着平；侧光明暗各一半，最立体；逆光主体暗下来，只有边缘一圈亮（叫轮廓光）。每张图下面的小图是从头顶往下看：<span class="lg">●</span> 是灯，▲ 是镜头。</div>
     <div class="g4">
-      <div><div class="cell"><canvas id="d0"></canvas><div class="tag">顺光</div></div><div class="cap">平、清楚，立体感弱。</div></div>
-      <div><div class="cell"><canvas id="d1"></canvas><div class="tag">侧光</div></div><div class="cap">一半亮一半暗，最立体。</div></div>
-      <div><div class="cell"><canvas id="d2"></canvas><div class="tag">逆光 + 轮廓光</div></div><div class="cap">主体暗下来，边缘一圈亮。</div></div>
-      <div><div class="cell"><canvas id="d3"></canvas><div class="tag">顶光</div></div><div class="cap">顶面亮、侧面暗，影子在正下方。</div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_front_wide.jpg" alt="顺光"><div class="tag">顺光</div></div><div class="cap"><span class="dia" data-az="8"></span>平、清楚，立体感弱。</div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_side_wide.jpg" alt="侧光"><div class="tag">侧光</div></div><div class="cap"><span class="dia" data-az="-90"></span>一半亮一半暗，最立体。</div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_back_wide.jpg" alt="逆光"><div class="tag">逆光 + 轮廓光</div></div><div class="cap"><span class="dia" data-az="170"></span>主体暗下来，边缘一圈亮。</div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_top_wide.jpg" alt="顶光"><div class="tag">顶光</div></div><div class="cap"><span class="dia" data-az="top"></span>顶面亮、侧面暗，影子缩在正下方。</div></div>
     </div>
-    <div class="prompt"><b>跟 AI 怎么说：</b>主光从画面左侧 45° 照来（侧光） / key light from the left at 45 degrees；逆光，边缘有一圈轮廓光 / backlit with a bright rim light</div>
+    <div class="prompt"><b>跟 AI 怎么说：</b>主光从画面左侧 90° 照来（侧光） / key light from the left side at 90 degrees；逆光，边缘有一圈轮廓光 / backlit with a bright rim light；正上方的顶光 / overhead top light</div>
   </div>
 
   <div class="sec" id="s4">
     <h2><span>4</span>光比：亮面和暗面差多少</h2>
-    <p class="why">主光一样，只改补光（暗面被照亮多少）。补光多 = 光比小，平、亮，像电商白棚；补光少 = 光比大，暗面很黑，像电影。</p>
+    <div class="plain"><b>白话：</b><b>光比 = 亮面比暗面亮几倍。</b>拍东西一般有两种光：<b>主光</b>负责照亮一面、定方向；<b>补光</b>负责把背光那面「提」亮一点，可以是第二盏灯、一块白色反光板，也可以就是一面白墙。补光越多，两面越接近（1:2，平、亮，像电商白底图、综艺节目）；补光越少，暗面越黑（1:16，戏剧感强，像电影、悬疑片）。<br>日常里大概：阴天户外约 1:2；白天窗边、屋里有白墙约 1:4 到 1:8；晚上只开一盏台灯 1:16 以上。<br>下面三张主光完全一样，只改补光；倍数是在渲染里实际量了球上亮面和暗面的亮度得出来的。</div>
     <div class="g3">
-      <div><div class="cell"><canvas id="r0"></canvas><div class="tag">光比约 1:2（平）</div></div></div>
-      <div><div class="cell"><canvas id="r1"></canvas><div class="tag">光比约 1:4（自然）</div></div></div>
-      <div><div class="cell"><canvas id="r2"></canvas><div class="tag">光比约 1:16（戏剧）</div></div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_r2_wide.jpg" alt="光比1:2"><div class="tag">光比 1:2（平）</div></div><div class="cap">补光很多：暗面只比亮面暗一半。</div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_r4_wide.jpg" alt="光比1:4"><div class="tag">光比 1:4（自然）</div></div><div class="cap">最常见、最像「普通好看」的照片。</div></div>
+      <div><div class="cell"><img class="shot" src="img/light/satin_grey_L_r16_wide.jpg" alt="光比1:16"><div class="tag">光比 1:16（戏剧）</div></div><div class="cap">几乎不补光：暗面接近黑，只剩轮廓。</div></div>
     </div>
-    <div class="prompt"><b>跟 AI 怎么说：</b>低反差、明亮均匀的棚拍光 / low-contrast, evenly lit studio lighting；高反差、暗面接近全黑的电影感布光 / high-contrast cinematic lighting with deep shadows</div>
+    <div class="prompt"><b>跟 AI 怎么说：</b>低反差、明亮均匀的棚拍光 / low-contrast, evenly lit studio lighting；自然的明暗，暗面有柔和补光 / natural contrast with soft fill light in the shadows；高反差、暗面接近全黑的电影感布光 / high-contrast cinematic lighting with deep shadows</div>
   </div>
 
   <div class="sec" id="s5">
     <h2><span>5</span>高光对不上光源（最常见的「假」）</h2>
-    <p class="why">画面里窗户在左后方。左图的高光却是右上方一个小亮点，影子也朝另一边：东西像是从棚里拍好、再贴进这个房间的。右图高光是一条和窗户一样的长方形柔光，影子方向也对，东西就「在」这个房间里了。产品图改进场景里最容易出这个问题：产品照片自带棚拍光，会压过原画面的光。</p>
+    <div class="plain"><b>白话：</b><b>高光其实是光源的倒影。</b>亮面的东西就像一面模糊的镜子：窗户是长方形，它上面的高光就该是长方形、在靠窗的那一边，影子朝远离窗户的方向倒。如果高光是一个圆点、在另一边，影子也朝别处，看的人说不出哪里不对，但会觉得「假」「像 P 上去的」。</div>
+    <p class="why">画面里窗户在左后方。左图另外加了一盏右前方的小硬灯（产品图常见的棚拍光）：高光变成右上方一个亮点，影子也朝左后方倒，东西像是拍好再贴进这个房间的。右图只有窗光：高光是窗户的形状，影子方向也对。</p>
     <div class="g2">
-      <div class="cell"><canvas id="x0"></canvas><div class="tag no">高光是棚拍小灯，对不上窗户</div></div>
-      <div class="cell"><canvas id="x1"></canvas><div class="tag yes">高光是窗户的形状，对得上</div></div>
+      <div class="cell"><a href="img/light/gloss_dark_L_win_bad_win.jpg" target="_blank"><img class="shot" src="img/light/gloss_dark_L_win_bad_win.jpg" alt="高光对不上"></a><div class="tag no">高光是棚拍小灯，对不上窗户</div></div>
+      <div class="cell"><a href="img/light/gloss_dark_L_win_ok_win.jpg" target="_blank"><img class="shot" src="img/light/gloss_dark_L_win_ok_win.jpg" alt="高光对得上"></a><div class="tag yes">高光是窗户的形状，对得上</div></div>
     </div>
     <div class="prompt"><b>跟 AI 怎么说：</b>只换产品部件，光照、高光、反射、阴影方向都保持和原画面一致（光来自左后方的大窗），不要用产品图里的棚拍光 / replace only the part; keep the lighting, highlights, reflections and shadow direction identical to the original frame (soft window light from the back left); do not use the studio lighting from the product photo</div>
   </div>
 
   <div class="sec" id="s6">
     <h2><span>6</span>前后镜头的光接不上</h2>
-    <p class="why">三个镜头连着放。中间那镜单看没毛病，但前后都是白天偏冷的窗光，它是夕阳暖光，一剪到一起就跳。修法：先调色把色温拉回去（最便宜）；色温拉回来还是怪，多半是光的方向、软硬或高光不一样，那就要按前一镜的光重新出。</p>
+    <div class="plain"><b>白话：</b><b>色温 = 光的颜色</b>，单位 K（开尔文），数字越小越暖：蜡烛、夕阳偏橙（约 2000–3000K），中午阳光偏白（约 5500K），阴天和背阴处偏蓝（6500K 以上）。眼睛会自动适应，所以平时不觉得，但两个镜头一剪到一起就看得出来。连着的镜头，除了颜色，<b>光从哪来、软还是硬</b>也要一样。</div>
+    <p class="why">四个镜头连着放。前后都是白天、左边窗户的冷白柔光；第二格单看没毛病，但它是右边低低照来的夕阳暖光（又暖又硬、影子拉长），一剪到一起就跳。修法：先调色把色温拉回去（最便宜）；拉回来还是怪，多半是光的方向、软硬不一样，就要按前一镜的光重新出（第三格）。</p>
     <div class="g4">
-      <div><div class="cell"><canvas id="q0"></canvas><div class="tag">前一镜：白天窗光</div></div></div>
-      <div><div class="cell"><canvas id="q1"></canvas><div class="tag no">这一镜：夕阳暖光，跳了</div></div></div>
-      <div><div class="cell"><canvas id="q2"></canvas><div class="tag yes">这一镜：按前一镜的光</div></div></div>
-      <div><div class="cell"><canvas id="q3"></canvas><div class="tag">后一镜：白天窗光</div></div></div>
+      <div><div class="cell"><img class="shot" src="img/light/plastic_gloss_L_day_alt1.jpg" alt="前一镜"><div class="tag">前一镜：白天窗光</div></div></div>
+      <div><div class="cell"><img class="shot" src="img/light/plastic_gloss_L_sunset_alt2.jpg" alt="夕阳"><div class="tag no">这一镜：夕阳暖光，跳了</div></div></div>
+      <div><div class="cell"><img class="shot" src="img/light/plastic_gloss_L_day_alt2.jpg" alt="按前一镜的光"><div class="tag yes">这一镜：按前一镜的光</div></div></div>
+      <div><div class="cell"><img class="shot" src="img/light/plastic_gloss_L_day_alt3.jpg" alt="后一镜"><div class="tag">后一镜：白天窗光</div></div></div>
     </div>
-    <div class="prompt"><b>跟 AI 怎么说：</b>光照和前一镜一致：白天、左侧大窗柔光、色温约 6000K 偏冷、光比约 1:4，不要暖色夕阳光 / match the lighting of the previous shot: daytime soft window light from the left, about 6000K cool white, about 1:4 contrast, no warm sunset tones</div>
+    <div class="prompt"><b>跟 AI 怎么说：</b>光照和前一镜一致：白天、左侧大窗柔光、色温约 6500K 偏冷、光比约 1:4，不要暖色夕阳光 / match the lighting of the previous shot: daytime soft window light from the left, about 6500K cool white, about 1:4 contrast, no warm sunset tones</div>
   </div>
 
   <div class="sec" id="s7">
-    <h2><span>7</span>皮肤：干、自然、油光</h2>
-    <p class="why">皮肤也有光泽。太干像蜡像或磨皮过度；有一点柔和高光最自然；高光又亮又碎就是「油光」，AI 出人脸常常偏这边。（这里用球代替人脸，只看高光的样子；真人脸的对照以后用生图补。）</p>
-    <div class="g3">
-      <div><div class="cell"><canvas id="k0"></canvas><div class="tag">干、哑（蜡像感）</div></div></div>
-      <div><div class="cell"><canvas id="k1"></canvas><div class="tag yes">自然（柔和高光）</div></div></div>
-      <div><div class="cell"><canvas id="k2"></canvas><div class="tag no">油光</div></div></div>
+    <h2><span>7</span>皮肤：干、自然、油光、AI 磨皮</h2>
+    <div class="plain"><b>白话：</b>皮肤的反光来自表面的一层油和水。完全没有高光，像扑了很厚的粉或蜡像；油多了，高光又亮又碎、看着湿；AI 出人脸还常见第四种：<b>磨皮过度</b>，毛孔一起被抹掉，皮肤像塑料娃娃。自然的样子是：<b>看得见毛孔，颧骨和鼻梁上有一小片柔和的亮</b>。<br>这组是同一张照片只改皮肤（AI 生图），其他组是 3D 渲染。点图看大图，看颧骨那块最明显。</div>
+    <div class="g4">
+      <div><div class="cell"><a href="img/skin/dry.jpg" target="_blank"><img class="shot" src="img/skin/dry.jpg" alt="干"></a><div class="tag">干、粉感（蜡像）</div></div><div class="cap">没有一点高光，脸是「平」的。</div></div>
+      <div><div class="cell"><a href="img/skin/natural.jpg" target="_blank"><img class="shot" src="img/skin/natural.jpg" alt="自然"></a><div class="tag yes">自然</div></div><div class="cap">有毛孔，颧骨、鼻梁一小片柔光。</div></div>
+      <div><div class="cell"><a href="img/skin/oily.jpg" target="_blank"><img class="shot" src="img/skin/oily.jpg" alt="油光"></a><div class="tag no">油光</div></div><div class="cap">高光又亮又碎，像出了汗。</div></div>
+      <div><div class="cell"><a href="img/skin/plastic.jpg" target="_blank"><img class="shot" src="img/skin/plastic.jpg" alt="AI 磨皮"></a><div class="tag no">AI 磨皮（塑料感）</div></div><div class="cap">毛孔没了，整张脸一样光滑。</div></div>
     </div>
-    <div class="prompt"><b>跟 AI 怎么说：</b>自然的皮肤质感，柔和哑光，额头和鼻梁只有很淡的高光，不油不反光 / natural skin texture, soft matte finish, only subtle highlights on the forehead and nose, not oily or shiny</div>
+    <div class="prompt"><b>跟 AI 怎么说：</b>自然的皮肤质感，看得见毛孔，柔和哑光，只在颧骨和鼻梁有很淡的高光，不油、不磨皮 / natural skin texture with visible pores, soft matte finish, only subtle highlights on the cheekbones and nose bridge, not oily, no airbrushing</div>
   </div>
 
   <div class="sec" id="terms">
@@ -224,8 +231,12 @@
       <tr><td>光的连续性</td><td>lighting continuity</td><td>连着的镜头，光的方向、软硬、色温要一致，不然一剪就跳</td><td>第 6 组</td></tr>
       <tr><td>棚拍光</td><td>studio lighting</td><td>柔光箱布光：干净、均匀、高光规整；放进自然场景容易显假</td><td>第 5 组</td></tr>
       <tr><td>过曝、死白</td><td>blown highlights, clipping</td><td>太亮的地方变成一片纯白，没有细节；亮面产品最容易</td><td>试验台：调大主光亮度</td></tr>
-      <tr><td>油光</td><td>oily / shiny skin</td><td>皮肤高光太亮太碎</td><td>第 7 组</td></tr>
-      <tr><td>次表面散射</td><td>subsurface scattering</td><td>光钻进皮肤、蜡、玉里再透出来，边缘发红发暖；没有它皮肤像塑料</td><td>（以后补）</td></tr>
+      <tr><td>油光</td><td>oily / shiny skin</td><td>皮肤高光太亮太碎、看着湿</td><td>第 7 组</td></tr>
+      <tr><td>次表面散射</td><td>subsurface scattering</td><td>光钻进皮肤、蜡、玉、硅胶里再透出来，边缘更亮更暖；没有它皮肤像塑料</td><td>第 1 组：硅胶、乳白半透明塑料、白陶瓷</td></tr>
+      <tr><td>各向异性高光</td><td>anisotropic highlight</td><td>表面有一个方向的细纹（拉丝），高光就顺着纹路拉成长条</td><td>第 1 组：拉丝铝、钛</td></tr>
+      <tr><td>薄膜干涉</td><td>thin-film interference</td><td>表面一层极薄的膜让反光带上彩色，换角度颜色就变（肥皂泡、镜头镀膜、晶圆）</td><td>第 1 组：镀膜镜头、硅晶圆</td></tr>
+      <tr><td>阻焊层</td><td>solder mask</td><td>电路板表面那层绿 / 黑油墨，有亮面和哑面两种</td><td>第 1 组：电子硬件</td></tr>
+      <tr><td>磨皮</td><td>airbrushed skin</td><td>把毛孔和纹理一起抹平，皮肤像塑料；AI 出人脸常见</td><td>第 7 组</td></tr>
     </table>
   </div>
 </div>
@@ -437,43 +448,6 @@ $('dl').onclick = () => { renderPG(); pgC.toBlob(b => { const a = document.creat
 sizeStage(); mark(); syncUI(); renderPG();
 addEventListener('resize', () => { sizeStage(); renderPG(); });
 
-// ================= 固定对照 =================
-const P = productScene(), cam = camProduct(cam0());
-const shot = (id, mat, light, c = cam) => { applyMat(P.userData.body, mat); shRig(P, light); draw(id, P, c); };
-// 2 软硬
-shot('h0', MATS.gloss, { ...LIGHTS.window, size: .5, pow: 1.6, az: -55, el: 40 });
-shot('h1', MATS.gloss, { ...LIGHTS.window, size: 16, pow: 1.6, az: -55, el: 40 });
-// 3 方向
-const satin2 = { ...MATS.satin, color: 0x8b8f96 };
-shot('d0', satin2, { ...LIGHTS.window, az: 10, el: 25, size: 5 });
-shot('d1', satin2, { ...LIGHTS.window, az: -90, el: 20, size: 5, fill: .12 });
-shot('d2', satin2, { ...LIGHTS.window, az: 170, el: 25, size: 5, fill: .1, rim: 1.6 });
-shot('d3', satin2, { ...LIGHTS.window, az: 0, el: 88, size: 5, fill: .12 });
-// 4 光比
-shot('r0', satin2, { ...LIGHTS.window, az: -70, el: 30, size: 8, fill: 1.0, pow: 1.2 });
-shot('r1', satin2, { ...LIGHTS.window, az: -70, el: 30, size: 8, fill: .3, pow: 1.2 });
-shot('r2', satin2, { ...LIGHTS.window, az: -70, el: 30, size: 8, fill: .02, pow: 1.2 });
-// 5 高光对不上
-{
-  const W = productScene({ window: true }), c = camProduct(cam0(), 12, 10, 6.8);
-  applyMat(W.userData.body, MATS.gloss);
-  shRig(W, { az: 60, el: 55, size: .7, K: 5600, pow: 1.8, fill: .3, fillK: 6000, rim: 0 }); draw('x0', W, c);
-  shRig(W, { az: -158, el: 12, size: 6, K: 6200, pow: 1.8, fill: .3, fillK: 6000, rim: 0, win: 1 }); draw('x1', W, c);
-}
-// 6 前后镜头
-{
-  const dayL = { ...LIGHTS.window }, c1 = camProduct(cam0(), -25, 30, 5.2), c2 = camProduct(cam0(), 20, 18, 4.2), c3 = camProduct(cam0(), 0, 50, 6.5);
-  shot('q0', MATS.gloss, dayL, c1);
-  shot('q1', MATS.gloss, { ...LIGHTS.sunset }, c2);
-  shot('q2', MATS.gloss, dayL, c2);
-  shot('q3', MATS.gloss, dayL, c3);
-}
-// 7 皮肤
-{
-  const S = skinScene(), c = camProduct(cam0(), 0, 12, 5), sk = S.userData.skin, L = { ...LIGHTS.window, az: -60, el: 30, size: 4 };
-  const skins = [[.85, 0, 0], [.55, .15, .45], [.3, .8, .08]];
-  skins.forEach(([r, cc, cr], i) => { sk.roughness = r; sk.clearcoat = cc; sk.clearcoatRoughness = cr; sk.needsUpdate = true; shRig(S, L); draw('k' + i, S, c); });
-}
 document.body.dataset.ready = '1';
 const q = new URLSearchParams(location.search);
 if (q.get('mat')) { st.mat = q.get('mat'); Object.assign(st, MATS[st.mat]); }
@@ -510,11 +484,15 @@ const LIB = [
  ['glass','玻璃','透明玻璃','clear glass','和亚克力乍看一样，区别在厚的地方：玻璃里含铁，越厚越泛绿（看控制器的厚边），亚克力是无色的。','透明玻璃，清晰的折射与反射，边缘微微泛绿','clear glass, sharp refraction and reflections, faint green tint at thick edges'],
  ['glass_frosted','玻璃','磨砂玻璃','frosted glass','后面的东西变成一团模糊的光，表面的高光也是散开的。','磨砂玻璃，透出模糊的光，柔和的散射高光','frosted glass, blurred light passing through, soft diffused highlights'],
  ['lens_coated','玻璃','镀膜镜头玻璃','coated lens glass','反光里带一层紫 / 绿的薄膜颜色（相机镜头、眼镜镀膜），换个角度颜色就变。','带增透镀膜的镜头玻璃，反光中有紫绿色的薄膜色彩','coated optical glass with anti-reflective coating, purple-green thin-film tint in the reflections'],
- ['carbon','硬件','碳纤维','carbon fiber','编织格子压在一层亮清漆下面，换角度时格子一块亮一块暗。（球面上的纹样是三维贴图的局限，以控制器上的为准。）','斜纹编织碳纤维，表面一层亮清漆，编织纹随角度明暗变化','twill-weave carbon fiber under a glossy clear coat, weave pattern shifting with viewing angle'],
- ['pcb','硬件','电路板 + 芯片','PCB with chips','绿色阻焊层半亮，金色焊盘和走线是金属反光，芯片是黑色哑光：一块板上三种光泽。','绿色电路板，金色焊盘和走线，黑色哑光芯片','green circuit board with gold pads and traces, matte black chips'],
- ['ceramic','硬件','白陶瓷','white ceramic','暖白、厚釉：釉面下的胎体让高光更宽更软；亮面白塑料偏冷白、高光更小更利。','白色釉面陶瓷，光滑厚实的釉面，干净柔和的高光','white glazed ceramic, smooth thick glaze, clean soft highlights'],
+ ['carbon','其他','碳纤维','carbon fiber','编织格子压在一层亮清漆下面，换角度时格子一块亮一块暗。（球面上的纹样是三维贴图的局限，以控制器上的为准。）','斜纹编织碳纤维，表面一层亮清漆，编织纹随角度明暗变化','twill-weave carbon fiber under a glossy clear coat, weave pattern shifting with viewing angle'],
+ ['ceramic','其他','白陶瓷','white ceramic','暖白、厚釉：釉面下的胎体让高光更宽更软；亮面白塑料偏冷白、高光更小更利。','白色釉面陶瓷，光滑厚实的釉面，干净柔和的高光','white glazed ceramic, smooth thick glaze, clean soft highlights'],
+ ['pcb_green','电子硬件','绿油电路板 + 沉金','green PCB, ENIG gold','最常见的电路板：绿色阻焊油墨是半亮的（像刷了一层清漆），下面的铜走线微微凸起、颜色浅一点；焊盘和金手指是沉金，柔和的金色金属光；芯片是黑色哑光环氧。','绿色亮面阻焊层电路板，凸起的走线，沉金焊盘和金手指，黑色哑光芯片','green glossy solder mask PCB with raised traces, ENIG gold pads and edge connector, matte black IC package'],
+ ['pcb_black','电子硬件','哑黑电路板 + 镀锡 + 屏蔽罩','matte black PCB, tin, RF shield','高端硬件常用哑黑板：几乎不反光，白色丝印框特别显眼；焊盘镀锡，是银白的颗粒感金属；右边银色盒子是屏蔽罩（冲压的镀锡钢，带一点拉丝），手机主板上到处都是。','哑光黑色电路板，白色丝印，镀锡银色焊盘，冲压金属屏蔽罩','matte black PCB with white silkscreen, tin-plated pads, stamped metal RF shield can'],
+ ['wafer','电子硬件','硅晶圆','silicon wafer','像镜子一样亮的硅片，上面一格格是芯片；每格表面的电路薄膜厚薄不同，反光里出现不同颜色（薄膜干涉，和肥皂泡同一个原理），转个角度颜色就变；格子之间的切割道更哑。','硅晶圆，镜面般的表面，一格格芯片阵列，彩虹色的薄膜干涉反光','silicon wafer with mirror-like surface, grid of dies, iridescent thin-film interference colors'],
+ ['cpu','电子硬件','CPU 金属顶盖','CPU heat spreader','电脑 CPU 上那块银色盖子：镀镍铜，细喷砂的哑银，高光是一片柔光、照不出清楚倒影；倒角边缘亮一点；下面是绿色基板和一排小电容。','CPU 镀镍金属顶盖，细喷砂哑银表面，绿色基板和小电容','CPU nickel-plated integrated heat spreader, fine bead-blasted satin silver, green substrate with small capacitors'],
+ ['fpc','电子硬件','柔性电路板（琥珀色）','flexible PCB (polyimide)','手机、相机里连接部件的软排线：琥珀色半透明的聚酰亚胺薄膜，亮面、带一点透光，能看见夹在里面的铜走线；一头是金手指。','琥珀色半透明柔性电路板，弯曲的薄膜，里面透出铜走线，一端金手指','amber translucent polyimide flexible printed circuit, bent film with visible copper traces inside, gold contacts at one end'],
  ['carpaint','其他','金属闪片车漆','metallic flake car paint','底色里有细小闪点，外面一层清漆给出清楚的倒影：两层光泽叠在一起。','金属闪片车漆，底色里有细密闪光颗粒，外层清漆有清晰倒影','metallic flake car paint, fine sparkling flakes under a glossy clear coat with crisp reflections'],
- ['leather','其他','皮革','leather','表面有细小皮纹颗粒，高光柔而碎，半哑光。','皮革表面，细密的皮纹颗粒，柔和的半哑光泽','leather with fine pebbled grain, soft satin sheen'],
+ ['leather','其他','皮革（荔枝纹）','pebble-grain leather','一颗颗鼓起的小圆粒，粒和粒之间是细褶；粒顶被摸得亮一点，褶里暗而哑；整体是油蜡那种柔和的半哑光。缝线是皮具最好认的记号。','荔枝纹皮革，细密鼓起的皮粒和细褶，柔和的油蜡半哑光，米色明线缝线','pebble-grain leather with fine raised grain and creases, soft waxy satin sheen, contrast beige stitching'],
  ['fabric','其他','织物','woven fabric','表面是一上一下交织的经纬线，线和线之间有暗缝；照不出清楚的高光，整体软。','平纹编织面料，清晰的经纬交织纹理，柔和漫反射','plain-weave fabric with visible interlaced threads, soft diffuse finish'],
 ];
 (() => {
@@ -527,7 +505,7 @@ const LIB = [
   const copy = (t, b) => navigator.clipboard.writeText(t).then(() => { const o = b.textContent; b.textContent = '已复制'; setTimeout(() => b.textContent = o, 1200); });
   function draw() {
     $('lib').innerHTML = LIB.map((r, i) => (st.grp === '全部' || r[1] === st.grp) ? `
-      <div class="lc"><div class="cell"><img loading="lazy" src="${src(r[0])}" data-i="${i}" alt="${r[2]}"><div class="tag">${r[2]}</div></div>
+      <div class="lc"><div class="cell"><img src="${src(r[0])}" data-i="${i}" alt="${r[2]}" onerror="if(!this.dataset.re){this.dataset.re=1;this.src=this.src+'?r='+Date.now()}"><div class="tag">${r[2]}</div></div>
       <div class="cap"><b>${r[3]}</b>　${r[4]}</div>
       <div class="pp"><span>${r[5]} / ${r[6]}</span><button data-c="${i}">复制</button></div></div>` : '').join('');
   }
@@ -557,6 +535,16 @@ const LIB = [
   addEventListener('keydown', e => { if (!$('lbox').classList.contains('on')) return;
     if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Escape') close(); });
 })();
+</script>
+<script>
+// 第 3 组：从头顶往下看的小示意图（▲ 镜头在下，● 灯）
+document.querySelectorAll('.dia').forEach(el => {
+  const az = el.dataset.az, cx = 28, cy = 26, r = 19;
+  let lamp;
+  if (az === 'top') lamp = `<circle cx="${cx}" cy="${cy}" r="5" fill="#e0a100"/><text x="${cx + 8}" y="${cy - 8}" font-size="8" fill="#a07000">上</text>`;
+  else { const a = az * Math.PI / 180; lamp = `<circle cx="${cx + Math.sin(a) * r}" cy="${cy + Math.cos(a) * r}" r="4.5" fill="#e0a100"/>`; }
+  el.innerHTML = `<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#ccc" stroke-dasharray="2 2"/><rect x="${cx - 6}" y="${cy - 4}" width="12" height="8" rx="2" fill="#666"/><path d="M${cx - 5} 54 L${cx} 46 L${cx + 5} 54Z" fill="#333"/>${lamp}</svg>`;
+});
 </script>
 </body>
 </html>

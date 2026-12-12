@@ -4,9 +4,10 @@ import sys, os
 from PIL import Image, ImageDraw, ImageFont
 
 NAMES = {'brushed_al': '拉丝铝', 'anodized': '阳极氧化铝', 'chrome': '镜面金属', 'titanium': '钛', 'gunmetal': '枪灰喷砂',
-         'copper': '铜', 'gold': '金', 'plastic_matte': '哑光塑料', 'plastic_gloss': '亮面塑料', 'frosted': '磨砂半透明',
+         'copper': '铜', 'gold': '金', 'plastic_matte': '哑光塑料', 'plastic_gloss': '亮面塑料', 'frosted': '乳白半透明',
          'acrylic': '透明亚克力', 'silicone': '硅胶', 'glass': '透明玻璃', 'glass_frosted': '磨砂玻璃', 'lens_coated': '镀膜玻璃',
-         'carbon': '碳纤维', 'pcb': '电路板', 'ceramic': '白陶瓷', 'carpaint': '闪片车漆', 'leather': '皮革', 'fabric': '织物'}
+         'carbon': '碳纤维', 'ceramic': '白陶瓷', 'carpaint': '闪片车漆', 'leather': '皮革', 'fabric': '织物',
+         'pcb_green': '绿油电路板', 'pcb_black': '哑黑电路板', 'wafer': '硅晶圆', 'cpu': 'CPU 顶盖', 'fpc': '柔性电路板'}
 src, out = sys.argv[1], sys.argv[2]
 cw = int(sys.argv[3]) if len(sys.argv) > 3 else 400
 ch = cw * 9 // 16; lw = 150

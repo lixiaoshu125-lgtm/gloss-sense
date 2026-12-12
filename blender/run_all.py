@@ -5,9 +5,16 @@ import argparse, glob, os, subprocess, sys, time, zipfile
 
 MATS = ['brushed_al', 'anodized', 'chrome', 'titanium', 'gunmetal', 'copper', 'gold',
         'plastic_matte', 'plastic_gloss', 'frosted', 'acrylic', 'silicone',
-        'glass', 'glass_frosted', 'lens_coated', 'carbon', 'pcb', 'ceramic', 'carpaint', 'leather', 'fabric']
+        'glass', 'glass_frosted', 'lens_coated', 'carbon', 'ceramic', 'carpaint', 'leather', 'fabric',
+        'pcb_green', 'pcb_black', 'wafer', 'cpu', 'fpc']
 ENVS = ['studio', 'interior']
 VIEWS = ['wide', 'macro']
+# 网页第 2-6 组「光」的对照图：(材质, 布光, 机位)
+LIGHT = [('gloss_dark', 'L_hard', 'wide'), ('gloss_dark', 'L_soft', 'wide'),
+         ('satin_grey', 'L_front', 'wide'), ('satin_grey', 'L_side', 'wide'), ('satin_grey', 'L_back', 'wide'), ('satin_grey', 'L_top', 'wide'),
+         ('satin_grey', 'L_r2', 'wide'), ('satin_grey', 'L_r4', 'wide'), ('satin_grey', 'L_r16', 'wide'),
+         ('gloss_dark', 'L_win_bad', 'win'), ('gloss_dark', 'L_win_ok', 'win'),
+         ('plastic_gloss', 'L_day', 'alt1'), ('plastic_gloss', 'L_sunset', 'alt2'), ('plastic_gloss', 'L_day', 'alt2'), ('plastic_gloss', 'L_day', 'alt3')]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -23,6 +30,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--blender'); ap.add_argument('--out', default=os.path.join(HERE, 'out'))
 ap.add_argument('--samples', type=int, default=512); ap.add_argument('--width', type=int, default=1600)
 ap.add_argument('--only'); ap.add_argument('--list', action='store_true')
+ap.add_argument('--set', default='all', choices=['mats', 'light', 'all'], help='mats = 材质库，light = 光的对照，all = 都渲')
 a = ap.parse_args()
 if a.list:
     print('\n'.join(MATS)); sys.exit()
@@ -32,7 +40,8 @@ if not bl or not os.path.exists(bl):
 mats = a.only.split(',') if a.only else MATS
 os.makedirs(a.out, exist_ok=True)
 log = open(os.path.join(a.out, '进度.txt'), 'a', encoding='utf-8')
-jobs = [(m, e, v) for m in mats for e in ENVS for v in VIEWS]
+jobs = ([(m, e, v) for m in mats for e in ENVS for v in VIEWS] if a.set in ('mats', 'all') else []) + \
+       ([j for j in LIGHT if not a.only or j[0] in mats] if a.set in ('light', 'all') else [])
 t_all = time.time()
 for i, (m, e, v) in enumerate(jobs, 1):
     png = os.path.join(a.out, f'{m}_{e}_{v}.png')
