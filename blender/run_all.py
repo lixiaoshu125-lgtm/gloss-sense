@@ -9,6 +9,9 @@ MATS = ['brushed_al', 'anodized', 'chrome', 'titanium', 'gunmetal', 'copper', 'g
         'pcb_green', 'pcb_black', 'wafer', 'cpu', 'fpc']
 ENVS = ['studio', 'interior']
 VIEWS = ['wide', 'macro']
+# 电子硬件另外三种冷调棚拍（高端电子产品广告那种）：暗底冷白 / 青蓝科技 / 冷白高调
+ELEC = ['pcb_green', 'pcb_black', 'wafer', 'cpu', 'fpc']
+PRO = ['pro_dark', 'pro_teal', 'pro_bright']
 # 网页第 2-6 组「光」的对照图：(材质, 布光, 机位)
 LIGHT = [('gloss_dark', 'L_hard', 'wide'), ('gloss_dark', 'L_soft', 'wide'),
          ('satin_grey', 'L_front', 'wide'), ('satin_grey', 'L_side', 'wide'), ('satin_grey', 'L_back', 'wide'), ('satin_grey', 'L_top', 'wide'),
@@ -40,7 +43,7 @@ if not bl or not os.path.exists(bl):
 mats = a.only.split(',') if a.only else MATS
 os.makedirs(a.out, exist_ok=True)
 log = open(os.path.join(a.out, '进度.txt'), 'a', encoding='utf-8')
-jobs = ([(m, e, v) for m in mats for e in ENVS for v in VIEWS] if a.set in ('mats', 'all') else []) + \
+jobs = ([(m, e, v) for m in mats for e in ENVS + (PRO if m in ELEC else []) for v in VIEWS] if a.set in ('mats', 'all') else []) + \
        ([j for j in LIGHT if not a.only or j[0] in mats] if a.set in ('light', 'all') else [])
 t_all = time.time()
 for i, (m, e, v) in enumerate(jobs, 1):

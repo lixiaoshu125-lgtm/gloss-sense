@@ -61,7 +61,7 @@ def noise(N, L, vec, scale, detail=6, rough=0.6):
 
 
 # 拉丝纹：(沿纹路的拉伸, 横向密度, 凹凸强度)；环境变量 GRAIN="1.5,80,1.0" 可以试别的值
-LEATHER = float(os.environ.get('LEATHER', '38'))  # 荔枝纹颗粒密度
+LEATHER = float(os.environ.get('LEATHER', '70'))  # 荔枝纹颗粒密度
 GRAIN = tuple(float(x) for x in os.environ.get('GRAIN', '1.2,70,1.0').split(','))
 
 
@@ -167,27 +167,37 @@ def m_carbon():
 
 
 def m_leather():
-    """皮革（荔枝纹）：一颗颗鼓起的小圆粒（Voronoi 平滑 F1）+ 粒和粒之间的细褶 + 更细的毛孔；
-    粒顶被摸得亮一点、颜色浅一点，褶里暗、哑。外面再薄薄一层油蜡光（清漆 0.25）。之前只有裂纹没有鼓粒，像晒干的泥。"""
-    m, b, N, L = new_mat('body'); setp(b, rough=0.45, coat=0.25, coat_rough=0.35, sheen=0.15, sheen_rough=0.3)
-    v = obj_coords(N, L)
-    vo = N.new('ShaderNodeTexVoronoi'); vo.feature = 'SMOOTH_F1'; vo.inputs['Scale'].default_value = LEATHER
-    vo.inputs['Smoothness'].default_value = 0.6; L.new(v, vo.inputs['Vector'])
-    ve = N.new('ShaderNodeTexVoronoi'); ve.feature = 'DISTANCE_TO_EDGE'; ve.inputs['Scale'].default_value = LEATHER
-    L.new(v, ve.inputs['Vector'])
-    dome = N.new('ShaderNodeMapRange'); dome.inputs['From Min'].default_value = 0.0; dome.inputs['From Max'].default_value = 0.55
-    dome.inputs['To Min'].default_value = 1.0; dome.inputs['To Max'].default_value = 0.0; L.new(vo.outputs['Distance'], dome.inputs['Value'])
-    crease = N.new('ShaderNodeMapRange'); crease.inputs['From Min'].default_value = 0.0; crease.inputs['From Max'].default_value = 0.06
-    L.new(ve.outputs['Distance'], crease.inputs['Value'])            # 0 = 褶里, 1 = 粒上
-    pores = noise(N, L, v, LEATHER * 9, detail=2, rough=0.5)
-    h1 = N.new('ShaderNodeMath'); h1.operation = 'MULTIPLY'; L.new(dome.outputs['Result'], h1.inputs[0]); L.new(crease.outputs['Result'], h1.inputs[1])
-    h = N.new('ShaderNodeMath'); h.operation = 'MULTIPLY_ADD'; h.inputs[1].default_value = 0.12
-    L.new(pores.outputs['Fac'], h.inputs[0]); L.new(h1.outputs['Value'], h.inputs[2])
-    bump_from(N, L, b, h.outputs['Value'], 1.0, 0.006)
+    """皮革（第四版，照高档皮具微距照）：细的网状皮纹——一块块微微鼓起的不规则小皮块，中间是窄而浅的折痕，
+    大小两层网叠在一起才不像蛇皮；颜色几乎不花，只有折痕略深；光泽是缎面那种柔光，皮纹主要在高光里看得出来。
+    之前是一颗颗圆粒 + 颜色斑点，远看像撒了芝麻 / 晒干的泥。"""
+    m, b, N, L = new_mat('body'); setp(b, rough=0.45, coat=0.12, coat_rough=0.3, sheen=0.08, sheen_rough=0.4)
+    v0 = obj_coords(N, L)
+    wn_ = noise(N, L, v0, 6.0, detail=2)                      # 坐标轻轻扭一下，皮块不规整
+    sub = N.new('ShaderNodeVectorMath'); sub.operation = 'SUBTRACT'; L.new(wn_.outputs['Color'], sub.inputs[0]); sub.inputs[1].default_value = (0.5, 0.5, 0.5)
+    sca = N.new('ShaderNodeVectorMath'); sca.operation = 'SCALE'; L.new(sub.outputs['Vector'], sca.inputs[0]); sca.inputs['Scale'].default_value = 0.012
+    add = N.new('ShaderNodeVectorMath'); add.operation = 'ADD'; L.new(v0, add.inputs[0]); L.new(sca.outputs['Vector'], add.inputs[1])
+    v = add.outputs['Vector']
+
+    def edge(scale, lo, hi):
+        ve = N.new('ShaderNodeTexVoronoi'); ve.feature = 'DISTANCE_TO_EDGE'; ve.inputs['Scale'].default_value = scale; L.new(v, ve.inputs['Vector'])
+        mr = N.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'
+        mr.inputs['From Min'].default_value = 0.0; mr.inputs['From Max'].default_value = hi
+        mr.inputs['To Min'].default_value = lo; mr.inputs['To Max'].default_value = 1.0
+        L.new(ve.outputs['Distance'], mr.inputs['Value']); return mr.outputs['Result']
+    c1 = edge(LEATHER, 0.0, 0.16)            # 大网：主折痕
+    c2 = edge(LEATHER * 2.7, 0.8, 0.1)     # 小网：皮块上更浅的细纹
+    vo = N.new('ShaderNodeTexVoronoi'); vo.feature = 'SMOOTH_F1'; vo.inputs['Scale'].default_value = LEATHER; L.new(v, vo.inputs['Vector'])
+    dome = N.new('ShaderNodeMapRange'); dome.inputs['From Max'].default_value = 0.7; dome.inputs['To Min'].default_value = 1.0; dome.inputs['To Max'].default_value = 0.75
+    L.new(vo.outputs['Distance'], dome.inputs['Value'])
+    h1 = N.new('ShaderNodeMath'); h1.operation = 'MULTIPLY'; L.new(c1, h1.inputs[0]); L.new(c2, h1.inputs[1])
+    h = N.new('ShaderNodeMath'); h.operation = 'MULTIPLY'; L.new(h1.outputs['Value'], h.inputs[0]); L.new(dome.outputs['Result'], h.inputs[1])
+    bump_from(N, L, b, h.outputs['Value'], 0.6, 0.004)
     col = N.new('ShaderNodeMix'); col.data_type = 'RGBA'
-    col.inputs[6].default_value = (0.03, 0.012, 0.005, 1); col.inputs[7].default_value = (0.068, 0.029, 0.012, 1)
-    L.new(h1.outputs['Value'], col.inputs['Factor']); L.new(col.outputs[2], b.inputs['Base Color'])
-    rough_range(N, L, b, h1.outputs['Value'], 0.62, 0.34)
+    col.inputs[6].default_value = (0.03, 0.01, 0.0035, 1); col.inputs[7].default_value = (0.05, 0.018, 0.006, 1)
+    L.new(c1, col.inputs['Factor']); L.new(col.outputs[2], b.inputs['Base Color'])
+    big = noise(N, L, v0, 2.5, detail=3)     # 大块的光泽起伏（常摸的地方亮一点）
+    r = N.new('ShaderNodeMath'); r.operation = 'MULTIPLY_ADD'; r.inputs[1].default_value = 0.3; L.new(big.outputs['Fac'], r.inputs[0]); L.new(h.outputs['Value'], r.inputs[2])
+    rough_range(N, L, b, r.outputs['Value'], 0.6, 0.36, 0.3, 1.25)
     return m
 
 
@@ -325,50 +335,177 @@ def scene_controller(body):
     return Vector((0.7, 0, 0.45)), Vector((1.35, -0.2, 0.55)), Vector((0.7, -4.94, 2.98)), Vector((0.55, -2.35, 1.25))
 
 
+def m_epoxy(name='epoxy'):
+    """芯片塑封料：很细的磨砂颗粒，哑，高光是一片柔的灰。"""
+    m, b, N, L = new_mat(name); setp(b, base=(0.012, 0.012, 0.014), rough=0.72, spec=0.35)
+    nz = noise(N, L, obj_coords(N, L), 1500.0, detail=2)
+    bump_from(N, L, b, nz.outputs['Fac'], 0.25, 0.0005)
+    return m
+
+
+def m_mask(base, rough, coat, name='mask'):
+    """阻焊油墨：底下是板，表面一层树脂，亮面的会有一点点橘皮纹，高光边缘不是死平的。"""
+    m, b, N, L = new_mat(name); setp(b, base=base, rough=rough, coat=coat, coat_rough=0.04 if coat > 0.5 else 0.3)
+    nz = noise(N, L, obj_coords(N, L), 60.0, detail=3)
+    bump_from(N, L, b, nz.outputs['Fac'], 0.04, 0.002)
+    return m
+
+
+def text(body, loc, size, mat, rot=0.0):
+    bpy.ops.object.text_add(location=loc); t = bpy.context.object
+    t.data.body = body; t.data.size = size; t.data.align_x = 'CENTER'; t.data.align_y = 'CENTER'
+    t.rotation_euler = (0, 0, rot); t.data.materials.append(mat)
+    return t
+
+
 def scene_board(kind):
-    """电路板：green = 亮面绿油 + 沉金焊盘 / 金手指；black = 哑黑阻焊 + 镀锡焊盘 + 白色丝印 + 冲压屏蔽罩。
-    走线是阻焊层下面的铜：凸起一点、颜色浅一点。"""
+    """电路板（第四版，照高端电子产品广告的样子）：比例改成真的——一颗 80 脚的方形芯片（细间距引脚 + 激光刻字），
+    周围上百颗 0402 / 0603 小电阻电容、几颗小芯片、晶振、排针座、镀金安装孔，走线细而密，从芯片引脚扇出。
+    green = 偏青的亮面绿油 + 沉金；black = 哑黑阻焊 + 镀锡 + 屏蔽罩。之前件太少太大、像积木。"""
+    import random
+    R = random.Random(7)
     if kind == 'green':
-        mask = simple('mask', (0.02, 0.2, 0.07), 0.2, coat=0.7); trace = simple('trace', (0.05, 0.34, 0.12), 0.2, coat=0.7)
-        pad = m_polished((1.0, 0.77, 0.34), 0.32, name='enig')
+        mask = m_mask((0.006, 0.075, 0.05), 0.22, 1.0); trace = m_mask((0.012, 0.11, 0.075), 0.22, 1.0, name='trace')
+        pad = m_polished((1.0, 0.77, 0.34), 0.22, name='enig'); silk_c = (0.85, 0.86, 0.84)
     else:
-        mask = simple('mask', (0.012, 0.012, 0.014), 0.55); trace = simple('trace', (0.035, 0.035, 0.04), 0.5)
-        pad = m_blasted((0.8, 0.8, 0.8), 0.25, name='tin')
-    box((0, 0, 0.04), (3.4, 2.2, 0.08), mask, bevel=0.01, seg=2)
-    silver = m_polished((0.9, 0.9, 0.9), 0.2, name='silver')
-    for i in range(14):   # 金手指 / 边缘焊盘
-        box((-1.3 + i * 0.2, -1.0, 0.081), (0.12, 0.3, 0.004), pad)
-    epoxy = simple('epoxy', (0.025, 0.025, 0.027), 0.5)
-    box((0.2, 0.25, 0.14), (0.9, 0.9, 0.12), epoxy, bevel=0.01, seg=2)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.04, depth=0.01, location=(-0.15, -0.1, 0.2), vertices=24); obj_add(bpy.context.object, simple('dot', (0.06, 0.06, 0.065), 0.3))
-    for side in range(4):   # 芯片引脚
-        for i in range(8):
-            t = -0.35 + i * 0.1
-            x, y = [(t, -0.22), (t, 0.72), (-0.27, 0.25 + t), (0.67, 0.25 + t)][side]
-            box((x, y, 0.09), (0.05, 0.08, 0.02) if side < 2 else (0.08, 0.05, 0.02), silver)
-    for i in range(8):     # 引脚扇出到金手指的走线（不交叉）
-        xp = 0.2 - 0.35 + i * 0.1; xf = -1.3 + (i + 3) * 0.2
-        seg((xp, -0.26), (xp, -0.4), 0.035, 0.008, trace, 0.082)
-        seg((xp, -0.4), (xf, -0.68), 0.035, 0.0088, trace, 0.082)
-        seg((xf, -0.68), (xf, -0.86), 0.035, 0.0096, trace, 0.082)
-    for i in range(6):     # 芯片右边往上走的一组
-        y = 0.0 + i * 0.1
-        seg((0.7, y), (1.0, y), 0.03, 0.008, trace, 0.082); seg((1.0, y), (1.3, y + 0.3), 0.03, 0.0088, trace, 0.082)
-    for (x, y) in [(-0.9, -0.2), (-0.7, 0.9), (1.45, 0.55), (-1.4, 0.0), (0.9, -0.5), (-0.4, 0.95)]:   # 过孔
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.035, depth=0.006, location=(x, y, 0.082), vertices=24); obj_add(bpy.context.object, pad)
-    cap = simple('cap', (0.35, 0.25, 0.15), 0.4)
-    for (x, y) in [(-1.1, 0.6), (-0.9, 0.6), (-1.1, 0.2), (1.2, -0.3), (1.2, 0.1)]:
-        box((x, y, 0.12), (0.12, 0.24, 0.08), cap, bevel=0.01, seg=2)
-        box((x, y - 0.1, 0.12), (0.125, 0.05, 0.085), silver); box((x, y + 0.1, 0.12), (0.125, 0.05, 0.085), silver)
-    if kind == 'black':
-        silk = simple('silk', (0.8, 0.8, 0.77), 0.7)
-        for (cx, cy, w, h2) in [(0.2, 0.25, 1.15, 1.15), (-1.0, 0.4, 0.5, 0.75)]:   # 白色丝印框
-            for (p0, p1) in [((cx - w / 2, cy - h2 / 2), (cx + w / 2, cy - h2 / 2)), ((cx + w / 2, cy - h2 / 2), (cx + w / 2, cy + h2 / 2)),
-                             ((cx + w / 2, cy + h2 / 2), (cx - w / 2, cy + h2 / 2)), ((cx - w / 2, cy + h2 / 2), (cx - w / 2, cy - h2 / 2))]:
-                seg(p0, p1, 0.018, 0.004, silk, 0.084)
-        shield = m_brushed((0.85, 0.85, 0.84), 0.2, 0.4, name='shield')   # 冲压的镀锡钢屏蔽罩
-        box((1.25, -0.45, 0.16), (0.75, 0.7, 0.16), shield, bevel=0.015, seg=3)
-    return Vector((0, -0.1, 0.05)), Vector((0.2, 0.1, 0.12)), Vector((0.4, -4.2, 3.4)), Vector((0.9, -1.25, 0.95))
+        mask = m_mask((0.01, 0.01, 0.012), 0.5, 0.0); trace = m_mask((0.022, 0.022, 0.026), 0.45, 0.0, name='trace')
+        pad = m_blasted((0.82, 0.82, 0.82), 0.22, name='tin'); silk_c = (0.75, 0.75, 0.72)
+    silk = simple('silk', silk_c, 0.75)
+    tin = m_polished((0.85, 0.85, 0.86), 0.2, name='solder')
+    epoxy = m_epoxy(); mark = simple('mark', (0.09, 0.09, 0.1), 0.75)
+    res_b = simple('res', (0.012, 0.012, 0.013), 0.45); cap_b = simple('cap', (0.42, 0.31, 0.19), 0.45)
+    gold = m_polished((1.0, 0.77, 0.34), 0.2, name='gold'); hole = simple('hole', (0.0, 0.0, 0.0), 1.0)
+    Z = 0.08
+    box((0, 0, Z / 2), (3.4, 2.2, Z), mask, bevel=0.008, seg=2)
+    keep = []   # 已经占了的地方，小电阻电容别放进去
+
+    def occupy(x0, y0, x1, y1):
+        keep.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
+
+    def free(x, y, m=0.06):
+        return all(not (a - m < x < c + m and b_ - m < y < d + m) for a, b_, c, d in keep)
+    # 主芯片：QFP 80 脚（每边 20 脚，间距 0.034），塑封体 + 激光刻字 + 1 脚圆点
+    cx, cy, S = 0.15, 0.15, 0.78
+    box((cx, cy, Z + 0.045), (S, S, 0.07), epoxy, bevel=0.006, seg=2)
+    text('GX7 4182\nA1K93 TW', (cx, cy + 0.02, Z + 0.0805), 0.085, mark)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.025, depth=0.002, location=(cx - S / 2 + 0.07, cy - S / 2 + 0.07, Z + 0.0805), vertices=24)
+    obj_add(bpy.context.object, simple('dot', (0.05, 0.05, 0.055), 0.3))
+    occupy(cx - S / 2 - 0.12, cy - S / 2 - 0.12, cx + S / 2 + 0.12, cy + S / 2 + 0.12)
+    pins = [cx - 0.323 + i * 0.034 for i in range(20)]
+    for p in pins:
+        for (x, y, sx, sy) in [(p, cy - S / 2 - 0.035, 0.014, 0.07), (p, cy + S / 2 + 0.035, 0.014, 0.07)]:
+            box((x, y, Z + 0.012), (sx, sy, 0.012), tin); box((x, y, Z + 0.002), (sx + 0.008, sy + 0.01, 0.004), pad)
+        q = p - cx + cy
+        for (x, y, sx, sy) in [(cx - S / 2 - 0.035, q, 0.07, 0.014), (cx + S / 2 + 0.035, q, 0.07, 0.014)]:
+            box((x, y, Z + 0.012), (sx, sy, 0.012), tin); box((x, y, Z + 0.002), (sx + 0.01, sy + 0.008, 0.004), pad)
+    tw, hz = 0.013, [0.006, 0.0066, 0.0072]
+    # 下边 20 脚扇出：先直下、再 45° 摊开、再直下到金手指（绿板）或过孔（黑板）
+    y_edge = cy - S / 2 - 0.08
+    for i, p in enumerate(pins):
+        xf = 0.15 + (p - cx) * 2.25
+        y1 = y_edge - 0.06; y2 = y1 - abs(xf - p)
+        seg((p, y_edge), (p, y1), tw, hz[0], trace, Z + 0.001)
+        seg((p, y1), (xf, y2), tw, hz[1], trace, Z + 0.001)
+        seg((xf, y2), (xf, -0.9), tw, hz[2], trace, Z + 0.001)
+        if kind == 'green':
+            box((xf, -1.0, Z + 0.002), (0.05, 0.19, 0.004), gold)
+        else:
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.022, depth=0.006, location=(xf, -0.92, Z + 0.003), vertices=16); obj_add(bpy.context.object, pad)
+    occupy(-1.45, -1.1, 1.75, -0.28)
+    # 左边 20 脚：往左摊开，走到左边一片过孔阵
+    x_edge = cx - S / 2 - 0.08
+    for i, p in enumerate(pins):
+        q = p - cx + cy; yf = cy + (q - cy) * 1.8
+        x1 = x_edge - 0.05; x2 = x1 - abs(yf - q)
+        seg((x_edge, q), (x1, q), tw, hz[0], trace, Z + 0.001)
+        seg((x1, q), (x2, yf), tw, hz[1], trace, Z + 0.001)
+        seg((x2, yf), (-1.05, yf), tw, hz[2], trace, Z + 0.001)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.02, depth=0.006, location=(-1.07 - 0.05 * (i % 2), yf, Z + 0.003), vertices=16); obj_add(bpy.context.object, pad)
+    occupy(-1.15, cy - 0.65, x_edge, cy + 0.65)
+    # 上边、右边：短短一截到旁边的过孔
+    for i, p in enumerate(pins):
+        q = p - cx + cy; off = 0.08 + 0.05 * (i % 3)
+        seg((p, cy + S / 2 + 0.08), (p, cy + S / 2 + 0.08 + off), tw, hz[0], trace, Z + 0.001)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.006, location=(p, cy + S / 2 + 0.1 + off, Z + 0.003), vertices=16); obj_add(bpy.context.object, pad)
+        seg((cx + S / 2 + 0.08, q), (cx + S / 2 + 0.08 + off, q), tw, hz[0], trace, Z + 0.001)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.018, depth=0.006, location=(cx + S / 2 + 0.1 + off, q, Z + 0.003), vertices=16); obj_add(bpy.context.object, pad)
+    occupy(cx - S / 2, cy + S / 2, cx + S / 2, cy + S / 2 + 0.3); occupy(cx + S / 2, cy - S / 2, cx + S / 2 + 0.3, cy + S / 2)
+    # 板上别处成组的走线（总线），让空地不空
+    bus = [((-1.55, 0.42), (-0.45, 0.42), 0, 6), ((0.72, -0.22), (0.72, 0.62), 1, 5), ((-1.5, -0.05), (-1.22, -0.05), 0, 4)]
+    if kind == 'green':
+        bus.append(((0.7, 0.3), (1.55, 0.3), 0, 4))
+    for (a, b2, vert, n) in bus:
+        for k in range(n):
+            d = k * 0.04
+            p0 = (a[0] + d, a[1]) if vert else (a[0], a[1] + d); p1 = (b2[0] + d, b2[1]) if vert else (b2[0], b2[1] + d)
+            seg(p0, p1, 0.012, hz[k % 3], trace, Z + 0.001)
+        occupy(a[0] - 0.02, a[1] - 0.02, (b2[0] + (n - 1) * 0.04 * vert) + 0.02, b2[1] + (n - 1) * 0.04 * (1 - vert) + 0.02)
+    # 小芯片（SOIC-8 / QFN）
+    for (x, y, rot, qfn) in [(1.2, 0.75, 0, False), (1.25, 0.1, 90, True), (-0.75, 0.85, 0, True), (0.95, -0.15, 0, False)]:
+        o = box((x, y, Z + 0.025), (0.24 if not qfn else 0.2, 0.15 if not qfn else 0.2, 0.035), epoxy, bevel=0.004, seg=2)
+        o.rotation_euler = (0, 0, math.radians(rot))
+        if not qfn:
+            for k in range(4):
+                for sgn in (-1, 1):
+                    box((x - 0.09 + k * 0.06, y + sgn * 0.1, Z + 0.01), (0.018, 0.06, 0.01), tin)
+        else:
+            for k in range(5):
+                for sgn in (-1, 1):
+                    box((x - 0.08 + k * 0.04, y + sgn * 0.105, Z + 0.004), (0.016, 0.02, 0.006), tin)
+                    box((x + sgn * 0.105, y - 0.08 + k * 0.04, Z + 0.004), (0.02, 0.016, 0.006), tin)
+        occupy(x - 0.17, y - 0.15, x + 0.17, y + 0.15)
+    # 晶振（金属壳）+ 排针座
+    box((-0.25, 0.9, Z + 0.03), (0.3, 0.13, 0.05), m_polished((0.88, 0.88, 0.88), 0.12, name='xtal'), bevel=0.01, seg=3)
+    occupy(-0.42, 0.82, -0.08, 0.98)
+    plastic = simple('conn', (0.02, 0.02, 0.022), 0.4)
+    if kind == 'green':
+        box((0.85, 1.0, Z + 0.07), (1.2, 0.16, 0.14), plastic, bevel=0.006, seg=2)
+        for k in range(18):
+            box((0.3 + k * 0.065, 1.0, Z + 0.141), (0.03, 0.08, 0.004), gold)
+        occupy(0.2, 0.9, 1.5, 1.1)
+    else:
+        sh = m_blasted((0.82, 0.82, 0.8), 0.3, name='shield')
+        o = box((1.15, 0.55, Z + 0.06), (0.8, 0.75, 0.1), sh, bevel=0.012, seg=3)
+        for k in range(5):   # 屏蔽罩上的散热小孔
+            for j in range(4):
+                bpy.ops.mesh.primitive_cylinder_add(radius=0.022, depth=0.004, location=(0.88 + k * 0.13, 0.36 + j * 0.13, Z + 0.111), vertices=16); obj_add(bpy.context.object, hole)
+        occupy(0.7, 0.12, 1.6, 0.98)
+    # 安装孔：镀金圆环 + 黑孔
+    for (x, y) in [(-1.55, 0.95), (1.55, 0.95), (-1.55, -0.95), (1.55, -0.95)]:
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.09, depth=0.004, location=(x, y, Z + 0.002), vertices=48); obj_add(bpy.context.object, pad)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.05, depth=0.006, location=(x, y, Z + 0.003), vertices=32); obj_add(bpy.context.object, hole)
+        occupy(x - 0.1, y - 0.1, x + 0.1, y + 0.1)
+    # 上百颗小电阻电容：随机撒在空地上，0402 / 0603 两种，横竖都有，旁边印白色编号
+    n_r = n_c = 0; labels = 0
+    for gx in range(-20, 21):
+        for gy in range(-13, 14):
+            x, y = gx * 0.08 + R.uniform(-0.015, 0.015), gy * 0.08 + R.uniform(-0.015, 0.015)
+            if abs(x) > 1.6 or abs(y) > 1.0 or not free(x, y, 0.035) or R.random() > 0.85:
+                continue
+            big = R.random() < 0.4; Lc, Wc, Hc = (0.09, 0.045, 0.03) if big else (0.06, 0.03, 0.022)
+            is_cap = R.random() < 0.5; vert = R.random() < 0.5
+            sx, sy = (Wc, Lc) if vert else (Lc, Wc)
+            box((x, y, Z + Hc / 2 + 0.002), (sx * 0.62 if not vert else sx, sy if not vert else sy * 0.62, Hc), cap_b if is_cap else res_b)
+            e = Lc / 2 - Lc * 0.1
+            for sgn in (-1, 1):
+                ex, ey = (0, sgn * e) if vert else (sgn * e, 0)
+                box((x + ex, y + ey, Z + Hc / 2 + 0.002), (Wc if vert else Lc * 0.2, Lc * 0.2 if vert else Wc, Hc + 0.002), tin)
+                box((x + ex * 1.15, y + ey * 1.15, Z + 0.002), (Wc * 1.2 if vert else Lc * 0.3, Lc * 0.3 if vert else Wc * 1.2, 0.004), pad)
+            occupy(x - sx / 2, y - sy / 2, x + sx / 2, y + sy / 2)
+            if is_cap:
+                n_c += 1
+            else:
+                n_r += 1
+            if labels < 30 and R.random() < 0.5:
+                lx, ly = (x + 0.06, y) if vert else (x, y + 0.055)
+                if free(lx, ly, 0.0):
+                    text(('C' if is_cap else 'R') + str(n_c if is_cap else n_r), (lx, ly, Z + 0.0005), 0.035, silk, math.radians(90) if vert else 0)
+                    labels += 1
+    text('U1', (cx - S / 2 - 0.02, cy + S / 2 + 0.05, Z + 0.0005), 0.05, silk)
+    for (p0, p1) in [((cx - S / 2 - 0.11, cy - S / 2 - 0.11), (cx - S / 2 + 0.05, cy - S / 2 - 0.11)),
+                     ((cx - S / 2 - 0.11, cy - S / 2 - 0.11), (cx - S / 2 - 0.11, cy - S / 2 + 0.05))]:   # 1 脚角标
+        seg(p0, p1, 0.012, 0.002, silk, Z + 0.001)
+    return Vector((0, -0.1, 0.05)), Vector((cx - 0.15, cy - 0.3, 0.1)), Vector((0.4, -4.0, 2.9)), Vector((-0.55, -1.45, 0.55))
 
 
 def scene_wafer():
@@ -494,7 +631,30 @@ FILL_R = {2: 2.45, 4: 0.77, 16: 0.05}   # 量出来的：亮面 ≈ 暗面 × 2 
 world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True
 wn = world.node_tree.nodes; wl = world.node_tree.links
 T = TARGET_WIDE
-if ENV in ('studio', 'interior'):
+if ENV.startswith('pro_'):
+    # 高端电子产品广告那种冷调棚拍：暗底（或冷白高调），背后上方一大片冷白柔光在亮面上拉出整片反光，两侧细长灯条勾边
+    look = ENV[4:]
+    bgc, bgs, flc = {'dark': ((0.02, 0.035, 0.06), 0.06, (0.003, 0.004, 0.006)),
+                     'teal': ((0.01, 0.04, 0.05), 0.06, (0.002, 0.004, 0.005)),
+                     'bright': ((0.75, 0.82, 0.9), 0.8, (0.45, 0.48, 0.52))}[look]
+    wn['Background'].inputs['Color'].default_value = (*bgc, 1); wn['Background'].inputs['Strength'].default_value = bgs
+    fb = floor_m.node_tree.nodes['Principled BSDF']; setp(fb, base=flc, rough=0.8, spec=0.0 if look != 'bright' else 0.5)
+    km = {'wafer': 0.25, 'cpu': 0.55}.get(MAT, 1.0)   # 晶圆是镜面、顶盖很亮：主灯照原样会整块反成一片死白，压暗一些
+    if look == 'bright':
+        area(sph(T, 0, 80, 5), T, 6, 700 * km, 7500); area(sph(T, 175, 30, 5), T, 5, 600 * km, 8000, size_y=1.6)
+        for az in (-100, 100):
+            area(sph(T, az, 15, 4), T, 0.2, 200, 8000, size_y=2.5)
+    else:
+        kc, rc = ((None, None) if look == 'dark' else ((0.2, 0.65, 1.0), (0.03, 0.2, 1.0)))
+        k = area(sph(T, 155, 30, 5), T, 3.0, 700 * km, 9000, size_y=1.0)
+        f = area(sph(T, -35, 55, 5), T, 1.5, 120, 8000)
+        rims = [area(sph(T, az, 12, 4), T, 0.15, 260, 12000, size_y=2.5) for az in (-100, 100)]
+        if kc:
+            k.data.color = kc; k.data.energy = 1300 * km; f.data.color = (0.3, 0.6, 1.0)
+            for r_ in rims:
+                r_.data.color = rc; r_.data.energy = 700
+    key_color_neutral = True
+elif ENV in ('studio', 'interior'):
     env = wn.new('ShaderNodeTexEnvironment')
     env.image = bpy.data.images.load(os.path.join(os.path.dirname(bpy.app.binary_path), f'{bpy.app.version[0]}.{bpy.app.version[1]}',
                                                   'datafiles', 'studiolights', 'world', ENV + '.exr'))

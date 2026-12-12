@@ -7,3 +7,6 @@ blender/交回/
 blender/任务_*.md
 skin_gen/
 blender/render_gpu/
+ref_gen/
+blender/render_v4/
+blender/t4/

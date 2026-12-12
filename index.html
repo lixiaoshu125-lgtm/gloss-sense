@@ -45,6 +45,8 @@
   .chips button { border: 1px solid #d6d1c6; background: #fff; border-radius: 15px; padding: 4px 11px; font-size: 13px; cursor: pointer; font-family: inherit; }
   .chips button:hover { border-color: #888; }
   .chips button.on { background: #1f2328; color: #fff; border-color: #1f2328; }
+  .chips button.pro { border-color: #8fb3d9; } .chips button.pro::before { content: '冷 '; color: #3a78b5; font-size: 11px; } .chips button.pro.on { background: #1d3a5c; border-color: #1d3a5c; } .chips button.pro.on::before { color: #9cc7ef; }
+  .lbox .chips button.hide { display: none; }
   .sl { display: grid; grid-template-columns: 70px 1fr 70px; align-items: center; gap: 6px; margin: 4px 0; }
   .sl input { width: 100%; }
   .sl output { text-align: right; color: #333; font-variant-numeric: tabular-nums; }
@@ -133,9 +135,9 @@
 
   <div class="sec" id="s1">
     <h2><span>1</span>材质样本库：25 种表面，光线追踪渲染</h2>
-    <p class="why">同一个控制器 + 一个球，每种材质都在两种光下各拍全景和特写：<b>棚拍</b>（两条竖柔光 + 头顶黑旗，产品摄影常用布光）和<b>室内窗光</b>（普通房间的环境光）。同一种材质换了光，样子会差很多，所以两种都看。点图看大图，←→ 换材质。</p>
+    <p class="why">同一个控制器 + 一个球，每种材质都在两种光下各拍全景和特写：<b>棚拍</b>（两条竖柔光 + 头顶黑旗，产品摄影常用布光）和<b>室内窗光</b>（普通房间的环境光）。同一种材质换了光，样子会差很多，所以两种都看。<b>电子硬件</b>另外有三种高端电子产品广告常用的<b>冷调棚拍</b>：暗底冷白、青蓝科技、冷白高调（都是背后上方一大片冷光在亮面上拉出反光，两侧细灯条勾边）。点图看大图，←→ 换材质。</p>
     <div class="libbar">
-      <div class="chips" id="libEnv"><button data-v="studio" class="on">棚拍</button><button data-v="interior">室内窗光</button></div>
+      <div class="chips" id="libEnv"><button data-v="studio" class="on">棚拍</button><button data-v="interior">室内窗光</button><button data-v="pro_dark" class="pro">暗底冷白</button><button data-v="pro_teal" class="pro">青蓝科技</button><button data-v="pro_bright" class="pro">冷白高调</button></div>
       <div class="chips" id="libView"><button data-v="wide" class="on">全景</button><button data-v="macro">特写（浅景深）</button></div>
       <div class="chips" id="libGrp"></div>
     </div>
@@ -459,7 +461,7 @@ if (q.get('mat') || q.get('light')) { mark(); syncUI(); renderPG(); }
   <div class="lbBar">
     <button id="lbPrev">← 上一个</button>
     <div class="lbMid"><b id="lbName"></b> <span id="lbEn"></span>
-      <div class="chips" id="lbEnv"><button data-v="studio">棚拍</button><button data-v="interior">室内窗光</button></div>
+      <div class="chips" id="lbEnv"><button data-v="studio">棚拍</button><button data-v="interior">室内窗光</button><button data-v="pro_dark" class="pro">暗底冷白</button><button data-v="pro_teal" class="pro">青蓝科技</button><button data-v="pro_bright" class="pro">冷白高调</button></div>
       <div class="chips" id="lbView"><button data-v="wide">全景</button><button data-v="macro">特写</button></div>
     </div>
     <button id="lbNext">下一个 →</button><button id="lbClose">关闭 ✕</button>
@@ -486,20 +488,23 @@ const LIB = [
  ['lens_coated','玻璃','镀膜镜头玻璃','coated lens glass','反光里带一层紫 / 绿的薄膜颜色（相机镜头、眼镜镀膜），换个角度颜色就变。','带增透镀膜的镜头玻璃，反光中有紫绿色的薄膜色彩','coated optical glass with anti-reflective coating, purple-green thin-film tint in the reflections'],
  ['carbon','其他','碳纤维','carbon fiber','编织格子压在一层亮清漆下面，换角度时格子一块亮一块暗。（球面上的纹样是三维贴图的局限，以控制器上的为准。）','斜纹编织碳纤维，表面一层亮清漆，编织纹随角度明暗变化','twill-weave carbon fiber under a glossy clear coat, weave pattern shifting with viewing angle'],
  ['ceramic','其他','白陶瓷','white ceramic','暖白、厚釉：釉面下的胎体让高光更宽更软；亮面白塑料偏冷白、高光更小更利。','白色釉面陶瓷，光滑厚实的釉面，干净柔和的高光','white glazed ceramic, smooth thick glaze, clean soft highlights'],
- ['pcb_green','电子硬件','绿油电路板 + 沉金','green PCB, ENIG gold','最常见的电路板：绿色阻焊油墨是半亮的（像刷了一层清漆），下面的铜走线微微凸起、颜色浅一点；焊盘和金手指是沉金，柔和的金色金属光；芯片是黑色哑光环氧。','绿色亮面阻焊层电路板，凸起的走线，沉金焊盘和金手指，黑色哑光芯片','green glossy solder mask PCB with raised traces, ENIG gold pads and edge connector, matte black IC package'],
- ['pcb_black','电子硬件','哑黑电路板 + 镀锡 + 屏蔽罩','matte black PCB, tin, RF shield','高端硬件常用哑黑板：几乎不反光，白色丝印框特别显眼；焊盘镀锡，是银白的颗粒感金属；右边银色盒子是屏蔽罩（冲压的镀锡钢，带一点拉丝），手机主板上到处都是。','哑光黑色电路板，白色丝印，镀锡银色焊盘，冲压金属屏蔽罩','matte black PCB with white silkscreen, tin-plated pads, stamped metal RF shield can'],
+ ['pcb_green','电子硬件','绿油电路板 + 沉金','green PCB, ENIG gold','最常见的电路板：偏青的绿色阻焊油墨是亮面的（像刷了一层清漆），斜着看能看到一整片反光，反光里看得出下面的铜走线微微凸起；芯片周围是上百颗米粒大的电阻电容；焊盘和金手指是沉金，柔和的金色金属光；芯片是黑色细磨砂的塑封，上面有浅浅的激光刻字。','绿色亮面阻焊层电路板，凸起的走线，沉金焊盘和金手指，黑色哑光芯片','green glossy solder mask PCB with raised traces, ENIG gold pads and edge connector, matte black IC package'],
+ ['pcb_black','电子硬件','哑黑电路板 + 镀锡 + 屏蔽罩','matte black PCB, tin, RF shield','高端硬件常用哑黑板：反光很柔，走线只在高光里隐约看得出；焊盘镀锡，是银白的颗粒感金属；右边银色带小孔的盒子是屏蔽罩（冲压的镀锡钢，哑银），手机主板上到处都是。','哑光黑色电路板，白色丝印，镀锡银色焊盘，冲压金属屏蔽罩','matte black PCB with white silkscreen, tin-plated pads, stamped metal RF shield can'],
  ['wafer','电子硬件','硅晶圆','silicon wafer','像镜子一样亮的硅片，上面一格格是芯片；每格表面的电路薄膜厚薄不同，反光里出现不同颜色（薄膜干涉，和肥皂泡同一个原理），转个角度颜色就变；格子之间的切割道更哑。','硅晶圆，镜面般的表面，一格格芯片阵列，彩虹色的薄膜干涉反光','silicon wafer with mirror-like surface, grid of dies, iridescent thin-film interference colors'],
  ['cpu','电子硬件','CPU 金属顶盖','CPU heat spreader','电脑 CPU 上那块银色盖子：镀镍铜，细喷砂的哑银，高光是一片柔光、照不出清楚倒影；倒角边缘亮一点；下面是绿色基板和一排小电容。','CPU 镀镍金属顶盖，细喷砂哑银表面，绿色基板和小电容','CPU nickel-plated integrated heat spreader, fine bead-blasted satin silver, green substrate with small capacitors'],
  ['fpc','电子硬件','柔性电路板（琥珀色）','flexible PCB (polyimide)','手机、相机里连接部件的软排线：琥珀色半透明的聚酰亚胺薄膜，亮面、带一点透光，能看见夹在里面的铜走线；一头是金手指。','琥珀色半透明柔性电路板，弯曲的薄膜，里面透出铜走线，一端金手指','amber translucent polyimide flexible printed circuit, bent film with visible copper traces inside, gold contacts at one end'],
  ['carpaint','其他','金属闪片车漆','metallic flake car paint','底色里有细小闪点，外面一层清漆给出清楚的倒影：两层光泽叠在一起。','金属闪片车漆，底色里有细密闪光颗粒，外层清漆有清晰倒影','metallic flake car paint, fine sparkling flakes under a glossy clear coat with crisp reflections'],
- ['leather','其他','皮革（荔枝纹）','pebble-grain leather','一颗颗鼓起的小圆粒，粒和粒之间是细褶；粒顶被摸得亮一点，褶里暗而哑；整体是油蜡那种柔和的半哑光。缝线是皮具最好认的记号。','荔枝纹皮革，细密鼓起的皮粒和细褶，柔和的油蜡半哑光，米色明线缝线','pebble-grain leather with fine raised grain and creases, soft waxy satin sheen, contrast beige stitching'],
+ ['leather','其他','皮革（细荔枝纹）','fine pebble-grain leather','细的网状皮纹：一块块微微鼓起的不规则小皮块，中间是窄而浅的折痕；颜色均匀，只有折痕略深；光泽是缎面那种柔光，皮纹主要在高光里看得出来，离远了几乎看不见。缝线是皮具最好认的记号。','细荔枝纹全粒面皮革，细密的网状皮纹，缎面柔光，皮纹在高光里显现，米色明线缝线','full-grain leather with fine pebble grain, soft satin sheen, grain visible in the highlights, contrast beige stitching'],
  ['fabric','其他','织物','woven fabric','表面是一上一下交织的经纬线，线和线之间有暗缝；照不出清楚的高光，整体软。','平纹编织面料，清晰的经纬交织纹理，柔和漫反射','plain-weave fabric with visible interlaced threads, soft diffuse finish'],
 ];
 (() => {
   const st = { env: 'studio', view: 'wide', grp: '全部', i: 0 };
   const $ = id => document.getElementById(id);
-  const src = (k, e = st.env, v = st.view) => `img/mat/${k}_${e}_${v}.jpg`;
-  const ENVN = { studio: '棚拍', interior: '室内窗光' }, VIEWN = { wide: '全景', macro: '特写' };
+  // 冷调棚拍（pro_*）只给电子硬件渲了：选了冷调就只看电子硬件；在大图里翻到别的材质，自动退回棚拍
+  const ELEC = new Set(LIB.filter(r => r[1] === '电子硬件').map(r => r[0]));
+  const envFor = k => st.env.startsWith('pro_') && !ELEC.has(k) ? 'studio' : st.env;
+  const src = (k, e = envFor(k), v = st.view) => `img/mat/${k}_${e}_${v}.jpg`;
+  const ENVN = { studio: '棚拍', interior: '室内窗光', pro_dark: '冷调 · 暗底冷白', pro_teal: '冷调 · 青蓝科技', pro_bright: '冷调 · 冷白高调' }, VIEWN = { wide: '全景', macro: '特写' };
   const grps = ['全部', ...new Set(LIB.map(r => r[1]))];
   $('libGrp').innerHTML = grps.map(g => `<button data-v="${g}"${g === '全部' ? ' class="on"' : ''}>${g}</button>`).join('');
   const copy = (t, b) => navigator.clipboard.writeText(t).then(() => { const o = b.textContent; b.textContent = '已复制'; setTimeout(() => b.textContent = o, 1200); });
@@ -511,7 +516,9 @@ const LIB = [
   }
   function bar(id, key) {
     $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v;
-      [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); draw(); };
+      if (key === 'env' && st.env.startsWith('pro_')) st.grp = '电子硬件';
+      if (key === 'grp' && st.grp !== '电子硬件' && st.env.startsWith('pro_')) st.env = 'studio';
+      sync(); };
   }
   bar('libEnv', 'env'); bar('libView', 'view'); bar('libGrp', 'grp'); draw();
   $('lib').onclick = e => {
@@ -519,15 +526,15 @@ const LIB = [
     if (e.target.dataset.i) { st.i = +e.target.dataset.i; lb(); $('lbox').classList.add('on'); }
   };
   function lb() {
-    const r = LIB[st.i]; $('lbImg').src = src(r[0]); $('lbName').textContent = r[2]; $('lbEn').textContent = `${r[3]} · ${ENVN[st.env]} · ${VIEWN[st.view]}`;
+    const r = LIB[st.i]; $('lbImg').src = src(r[0]); $('lbName').textContent = r[2]; $('lbEn').textContent = `${r[3]} · ${ENVN[envFor(r[0])]} · ${VIEWN[st.view]}`;
     $('lbTxt').innerHTML = `${r[4]}<br><b>跟 AI 怎么说：</b>${r[5]} / ${r[6]}`;
-    [...$('lbEnv').children].forEach(x => x.classList.toggle('on', x.dataset.v === st.env));
+    [...$('lbEnv').children].forEach(x => { x.classList.toggle('on', x.dataset.v === envFor(r[0])); x.classList.toggle('hide', x.dataset.v.startsWith('pro_') && !ELEC.has(r[0])); });
     [...$('lbView').children].forEach(x => x.classList.toggle('on', x.dataset.v === st.view));
   }
   const vis = () => LIB.map((r, i) => i).filter(i => st.grp === '全部' || LIB[i][1] === st.grp);
   const step = d => { const v = vis(), p = v.indexOf(st.i); st.i = v[(p + d + v.length) % v.length]; lb(); };
-  const sync = () => { [['libEnv', 'env'], ['libView', 'view']].forEach(([id, k]) => [...$(id).children].forEach(x => x.classList.toggle('on', x.dataset.v === st[k]))); draw(); };
-  $('lbEnv').onclick = e => { const b = e.target.closest('button'); if (b) { st.env = b.dataset.v; lb(); sync(); } };
+  function sync() { [['libEnv', 'env'], ['libView', 'view'], ['libGrp', 'grp']].forEach(([id, k]) => [...$(id).children].forEach(x => x.classList.toggle('on', x.dataset.v === st[k]))); draw(); }
+  $('lbEnv').onclick = e => { const b = e.target.closest('button'); if (b) { st.env = b.dataset.v; if (st.env.startsWith('pro_')) st.grp = '电子硬件'; lb(); sync(); } };
   $('lbView').onclick = e => { const b = e.target.closest('button'); if (b) { st.view = b.dataset.v; lb(); sync(); } };
   $('lbPrev').onclick = () => step(-1); $('lbNext').onclick = () => step(1);
   const close = () => $('lbox').classList.remove('on');
