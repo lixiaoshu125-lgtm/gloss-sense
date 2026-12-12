@@ -10,3 +10,4 @@ blender/render_gpu/
 ref_gen/
 blender/render_v4/
 blender/t4/
+blender/render_v4_gpu/
